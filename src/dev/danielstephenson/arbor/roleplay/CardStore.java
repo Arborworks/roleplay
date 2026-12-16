@@ -101,6 +101,12 @@ final class CardStore {
         return State.MISSING;
     }
 
+    /** The name to speak under: the player's own until a character name is set, so nobody talks as "defaultName". */
+    static String spokenName(Map<Field, String> card, String playerName) {
+        String name = card.get(Field.NAME);
+        return name == null || name.isBlank() || name.equals(Field.NAME.fallback) ? playerName : name;
+    }
+
     private static Map<String, String> defaults() {
         Map<String, String> all = new HashMap<>();
         all.put(VERSION_KEY, VERSION);

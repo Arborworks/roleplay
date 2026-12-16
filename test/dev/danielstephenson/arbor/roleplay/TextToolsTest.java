@@ -12,6 +12,12 @@ public final class TextToolsTest {
         Check.eq(Clean.line(null, 5), "", "null is empty");
         Check.eq(Clean.line("ab   cd", 4), "ab c", "cap after collapsing, no trailing space left");
 
+        Check.eq(Settings.colour("Gold", "gray"), "gold", "a colour name in any case");
+        Check.eq(Settings.colour("#A0b1C2", "gray"), "#a0b1c2", "a hex colour");
+        Check.eq(Settings.colour("grey", "gray"), "gray", "an unknown colour falls back");
+        Check.eq(CardStore.spokenName(java.util.Map.of(CardStore.Field.NAME, "defaultName"), "Bob"), "Bob", "no character name yet: the player name");
+        Check.eq(CardStore.spokenName(java.util.Map.of(CardStore.Field.NAME, "Aldric"), "Bob"), "Aldric", "the character name");
+
         Emotes.Split s = Emotes.split("*draws his sword* Stand back!");
         Check.eq(s.spoken(), "Stand back!", "spoken part");
         Check.eq(s.emote(), "draws his sword", "emote part");

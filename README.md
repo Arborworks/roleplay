@@ -34,8 +34,10 @@ Everything is under `/rp`. A command without arguments (`/rp`, `/rp help`) lists
 While in local chat, text between asterisks is sent as an emote: `*draws his sword* Stand back!` is delivered as `Name: "Stand back!"`
 (local radius) and then `Name draws his sword` (emote radius). Only the first pair counts; a later identical pair is removed too.
 
+Until a character name is set, roleplay lines use the player's own name.
+
 Radii only count players in the same dimension. Roleplay chat that is delivered to nearby players is also written to the server log
-(`[RP]`, and `[OOC]` for out-of-character), when `logChat` is on.
+(`[RP]`, and `[OOC]` for out-of-character), when `logChat` is on. That includes whispers and the text of delivered birds, so server staff can read them.
 
 Permission nodes (default: everyone; set them in `config/arbor-permissions.properties`): `roleplay.card.lookup`, `roleplay.card.edit`,
 `roleplay.chat`, `roleplay.roll`, `roleplay.bird`.
@@ -57,7 +59,7 @@ Permission nodes (default: everyone; set them in `config/arbor-permissions.prope
 | `birdSpeed` | 20 | Blocks per second; below 1 no bird can be sent |
 | `logChat` | true | Write delivered roleplay chat to the server log |
 | `maxMessageLength` | 256 | Longest chat, bird or emote text (1 to 1000); longer text is cut |
-| `localChatColor`, `whisperChatColor`, `yellChatColor`, `emoteColor`, `localOOCChatColor` | gray, blue, red, gray, gray | The 16 game colour names or `#rrggbb` |
+| `localChatColor`, `whisperChatColor`, `yellChatColor`, `emoteColor`, `localOOCChatColor` | gray, blue, red, gray, gray | The 16 game colour names or `#rrggbb`; anything else means the default |
 
 ## Local chat, signed chat and other mods
 

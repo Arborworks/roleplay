@@ -13,6 +13,15 @@ record Settings(int localRadius, int whisperRadius, int yellRadius, int emoteRad
         return Math.max(lo, Math.min(hi, v));
     }
 
+    private static final java.util.Set<String> NAMES = java.util.Set.of("black", "dark_blue", "dark_green", "dark_aqua", "dark_red",
+            "dark_purple", "gold", "gray", "dark_gray", "blue", "green", "aqua", "red", "light_purple", "yellow", "white");
+
+    /** The colour when the game knows it (a name or {@code #rrggbb}), else the fallback: a typo must never cost a chat line. */
+    static String colour(String raw, String fallback) {
+        String v = raw == null ? "" : raw.strip().toLowerCase(java.util.Locale.ROOT);
+        return NAMES.contains(v) || v.matches("#[0-9a-f]{6}") ? v : fallback;
+    }
+
     static Settings read(ModConfig c) {
         return new Settings(
                 clamp(c.getInt("localChatRadius", 25), 1, MAX_RADIUS),
@@ -26,10 +35,10 @@ record Settings(int localRadius, int whisperRadius, int yellRadius, int emoteRad
                 clamp(c.getInt("birdSpeed", 20), 0, 10_000),
                 c.getBoolean("logChat", true),
                 clamp(c.getInt("maxMessageLength", 256), 1, 1000),
-                c.get("localChatColor", "gray"),
-                c.get("whisperChatColor", "blue"),
-                c.get("yellChatColor", "red"),
-                c.get("emoteColor", "gray"),
-                c.get("localOOCChatColor", "gray"));
+                colour(c.get("localChatColor", "gray"), "gray"),
+                colour(c.get("whisperChatColor", "blue"), "blue"),
+                colour(c.get("yellChatColor", "red"), "red"),
+                colour(c.get("emoteColor", "gray"), "gray"),
+                colour(c.get("localOOCChatColor", "gray"), "gray"));
     }
 }

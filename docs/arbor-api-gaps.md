@@ -3,7 +3,7 @@
 ## Left out of 0.1.0
 
 - Placeholders (the plugin exposed card fields to other plugins): no placeholder service exists in Arbor. A mod-to-mod service (`RoleplayApi`) could replace it later.
-- Medieval Factions integration: the factions mod is not ported.
+- Faction integration: the nations mod offers no service to other mods yet.
 - `/title` (renaming a book and quill), `/rpconfig` (use the config file and Arbor's reload), card force-save and force-load (every change is saved at once).
 - Hiding of local out-of-character chat (`/lo hide`), the colour options for alert messages, `debugMode`, and the plugin's usage reporting.
 - Data import from the plugin.

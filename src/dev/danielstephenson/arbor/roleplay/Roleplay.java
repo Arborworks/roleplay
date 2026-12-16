@@ -150,10 +150,10 @@ public final class Roleplay implements ArborMod {
         me.sendMessage("/rp roll [dice] - for example 20, d20, 2d6, 1d20+5; /rp bird <player> <text> - a messenger bird");
     }
 
-    /** The character name when the card is readable, else the player name. */
+    /** The character name once the player has set one and the card is readable, else the player name. */
     private String label(Player p) {
         Loaded l = cards.read(p.uuid());
-        return l.state() == State.OK ? l.card().get(Field.NAME) : p.name();
+        return l.state() == State.OK ? CardStore.spokenName(l.card(), p.name()) : p.name();
     }
 
     // ---- cards
