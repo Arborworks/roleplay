@@ -35,7 +35,20 @@ bot() { # name seconds "command": the bot joins, runs one command, leaves (outpu
   echo "## $1: /$3"; cat "bot-$1.log"; sleep 5
 }
 cd "$DIR"
-trap arbor_cleanup EXIT
+on_exit() { # a failed run: keep the logs in ARBOR_FAIL_DIR (if set), then stop the server and WAIT, so nothing writes while the folder is deleted
+  local rc=$?
+  trap - EXIT
+  if [ "$rc" != 0 ]; then
+    if [ -n "$PID" ]; then  sleep 1; fi
+    for f in bot*.log; do [ -f "$f" ] && { echo "---- $f (end)"; grep -v 'chat component' "$f" | tail -40; }; done >&2
+    if [ -n "${ARBOR_FAIL_DIR:-}" ]; then mkdir -p "$ARBOR_FAIL_DIR" && cp -- *.log "$ARBOR_FAIL_DIR/" || true; fi
+  fi
+  local server="$PID"
+  arbor_cleanup
+  [ -z "$server" ] || wait "$server" 2>/dev/null || true
+  exit "$rc"
+}
+trap on_exit EXIT
 
 echo "---- run 1"
 start_server console.log
