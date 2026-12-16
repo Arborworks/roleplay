@@ -247,7 +247,9 @@ public final class Roleplay implements ArborMod {
     /** A character name that is the real name of another player would let somebody speak as them. */
     private boolean nameOfAnotherPlayer(Player me, String value) {
         String name = Clean.line(value, CardStore.MAX_FIELD);
-        if (name.isEmpty()) {
+        Loaded now = cards.read(me.uuid());
+        // a name kept as it is stays allowed: a player who joins later must not block the rest of the form
+        if (name.isEmpty() || (now.state() == State.OK && name.equals(now.card().get(Field.NAME)))) {
             return false;
         }
         Optional<UUID> id = context.server().playerId(name);
