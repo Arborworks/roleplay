@@ -56,8 +56,8 @@ wait_for '1 mod(s) loaded' 60
 wait_for 'loaded: /rp (card, who' 60
 wait_for 'Done (' 240
 bot AliceBot 9 "rp card"
-expect 'got reply: .*Character card of AliceBot' bot-AliceBot.log "a card was made on join"
-expect 'got reply: .*defaultName' bot-AliceBot.log "the default name"
+expect 'chat component: .*"text": "Character card of AliceBot"' bot-AliceBot.log "a card was made on join"
+expect 'chat component: .*"text": "defaultName"\}\], "text": "Name: "' bot-AliceBot.log "the default name"
 wait_for 'made a character card for AliceBot' 10
 bot AliceBot 9 "rp card set name Aldric"
 expect 'got reply: .*Your name is set' bot-AliceBot.log "name set"
@@ -68,23 +68,23 @@ expect 'got reply: .*age must be a whole number' bot-AliceBot.log "bad age refus
 bot AliceBot 9 "rp card set age 33"
 expect 'got reply: .*Your age is set' bot-AliceBot.log "age set"
 bot AliceBot 9 "rp card"
-expect 'got reply: .*Name: Aldric' bot-AliceBot.log "name shown"
-expect 'got reply: .*Age: 33' bot-AliceBot.log "age shown"
+expect 'chat component: .*"text": "Aldric"\}\], "text": "Name: "' bot-AliceBot.log "name shown"
+expect 'chat component: .*"text": "33"\}\], "text": "Age: "' bot-AliceBot.log "age shown"
 bot AliceBot 9 "rp whisper meet me at dawn"
 expect 'got reply: .*0 other players heard you' bot-AliceBot.log "whisper heard by nobody"
 wait_for '\[RP\] AliceBot as Aldric whispers: "meet me at dawn"' 10
 bot AliceBot 9 "rp me bows deeply"
 wait_for '\[RP\] AliceBot as Aldric bows deeply' 10
 bot AliceBot 9 "rp roll 2d6+1"
-expect 'got reply: .*Aldric rolled 2d6\+1: \[' bot-AliceBot.log "dice result"
+expect 'chat component: .*"text": "Aldric rolled 2d6\+1: \[' bot-AliceBot.log "dice result"
 bot AliceBot 9 "rp roll 101d6"
 expect 'got reply: .*between 1 and 100 dice' bot-AliceBot.log "dice count bound"
 bot AliceBot 9 "rp bird NobodyHere hello"
 expect 'got reply: .*NobodyHere is not online' bot-AliceBot.log "bird to an offline player refused"
 bot BobBot 9 "rp card"
-expect 'got reply: .*Character card of BobBot' bot-BobBot.log "BobBot has a card"
+expect 'chat component: .*"text": "Character card of BobBot"' bot-BobBot.log "BobBot has a card"
 bot AliceBot 9 "rp who bobbot"
-expect 'got reply: .*Character card of bobbot' bot-AliceBot.log "lookup of an offline player"
+expect 'chat component: .*"text": "Character card of bobbot"' bot-AliceBot.log "lookup of an offline player"
 bot AliceBot 9 "rp who Nobody"
 expect 'got reply: .*No player called Nobody' bot-AliceBot.log "unknown player"
 bot AliceBot 9 "rp card set name Aldwin"
@@ -100,8 +100,8 @@ echo "---- run 2: same data after the crash"
 start_server console2.log
 wait_for 'Done (' 240
 bot AliceBot 9 "rp card"
-expect 'got reply: .*Name: Aldric' bot-AliceBot.log "the name survived the crash"
-expect 'got reply: .*Race: Human' bot-AliceBot.log "the race survived the crash"
+expect 'chat component: .*"text": "Aldric"\}\], "text": "Name: "' bot-AliceBot.log "the name survived the crash"
+expect 'chat component: .*"text": "Human"\}\], "text": "Race: "' bot-AliceBot.log "the race survived the crash"
 # The card form is the game's own dialog; the vanilla-protocol bot reads it and answers like the game would (button 0 = Save).
 python3 -I "$ARBOR_REPO/scripts/join_bot.py" "$PORT" AliceBot 16 --dialog '--run=rp card edit' \
   '--answer-dialog=0:name=Aldric;race=Elf;subculture=Wood;age=34;gender=male;religion=Northism' > bot-AliceBot.log 2>&1 || true
@@ -110,8 +110,8 @@ expect 'bot: dialog title=Character card' bot-AliceBot.log "the card form is sho
 if [ "$(grep -c 'dialog: dropped an answer' console2.log)" != 0 ]; then echo "a dialog answer was dropped" >&2; exit 1; fi
 wait_for 'AliceBot saved the card form' 10
 bot AliceBot 9 "rp card"
-expect 'got reply: .*Race: Elf' bot-AliceBot.log "the form's race was saved"
-expect 'got reply: .*Age: 34' bot-AliceBot.log "the form's age was saved"
+expect 'chat component: .*"text": "Elf"\}\], "text": "Race: "' bot-AliceBot.log "the form's race was saved"
+expect 'chat component: .*"text": "34"\}\], "text": "Age: "' bot-AliceBot.log "the form's age was saved"
 
 echo "---- two players at once"
 A=two-AliceBot.log; B=two-BobBot.log
@@ -136,26 +136,26 @@ await 'teleported to 5\.' "$B" 10 "BobBot stands 5 blocks away"
 cue AliceBot cmd rp local
 await 'now local roleplay chat' "$A" 10 "local channel on"
 cue AliceBot say 'Hail *waves slowly* friend'
-await 'Aldric: .*Hail friend' "$B" 10 "BobBot hears local chat with the emote taken out"
-await 'Aldric waves slowly' "$B" 10 "BobBot sees the inline emote"
+await 'chat component: .*"text": "Aldric: .{1,2}Hail friend.{1,2}"' "$B" 10 "BobBot hears local chat with the emote taken out"
+await 'chat component: .*"text": "Aldric waves slowly"' "$B" 10 "BobBot sees the inline emote"
 never 'player chat.*Hail' "$B" "the local line also went out as normal chat"
 
 say_console "tp BobBot 40 -60 0"
 await 'teleported to 40\.' "$B" 10 "BobBot stands 40 blocks away"
 cue AliceBot say 'farawaywords'
-await 'Aldric: .*farawaywords' "$A" 10 "AliceBot sees their own line"
+await 'chat component: .*"text": "Aldric: .{1,2}farawaywords.{1,2}"' "$A" 10 "AliceBot sees their own line"
 cue AliceBot cmd rp yell overhere
-await 'Aldric yells: .*overhere' "$B" 10 "a yell carries 40 blocks"
+await 'chat component: .*"text": "Aldric yells: .{1,2}overhere.{1,2}"' "$B" 10 "a yell carries 40 blocks"
 never 'farawaywords' "$B" "local chat heard 40 blocks away"
 
 cue BobBot cmd rp hide
 await 'Roleplay chat is hidden' "$B" 10 "BobBot hides roleplay chat"
 cue AliceBot cmd rp yell hiddenwords
-await 'Aldric yells: .*hiddenwords' "$A" 10 "AliceBot yells to a hidden player"
+await 'chat component: .*"text": "Aldric yells: .{1,2}hiddenwords.{1,2}"' "$A" 10 "AliceBot yells to a hidden player"
 cue BobBot cmd rp show
 await 'Roleplay chat is shown again' "$B" 10 "BobBot shows roleplay chat"
 cue AliceBot cmd rp yell shownwords
-await 'Aldric yells: .*shownwords' "$B" 10 "BobBot hears again"
+await 'chat component: .*"text": "Aldric yells: .{1,2}shownwords.{1,2}"' "$B" 10 "BobBot hears again"
 never 'hiddenwords' "$B" "a hidden player got roleplay chat"
 
 cue AliceBot cmd rp global
@@ -167,9 +167,9 @@ say_console "tp BobBot 3 -60 0"
 await 'teleported to 3\.' "$B" 10 "BobBot stands next to AliceBot"
 sleep 3
 cue BobBot click AliceBot
-await 'Character card of AliceBot' "$B" 10 "a right-click shows the card"
-await 'Race: Elf' "$B" 10 "the clicked card has AliceBot's race"
-never 'Edit' "$B" "the edit button on another player's card"
+await 'chat component: .*"text": "Character card of AliceBot"' "$B" 10 "a right-click shows the card"
+await 'chat component: .*"text": "Elf"\}\], "text": "Race: "' "$B" 10 "the clicked card has AliceBot's race"
+never '"text": "\[Edit\]"' "$B" "the edit button on another player's card"
 
 say_console "tp BobBot 200 -60 0"
 await 'teleported to 200\.' "$B" 10 "BobBot stands 200 blocks away"
@@ -178,7 +178,7 @@ await 'A bird takes your message to BobBot' "$A" 10 "the bird leaves"
 cue AliceBot cmd rp bird BobBot secondbird
 await 'still in the air' "$A" 10 "a second bird is refused"
 never 'birdwords' "$B" "the bird arrived at once"
-await 'A bird lands with a message from Aldric.*birdwords' "$B" 30 "the bird arrives"
+await 'chat component: .*birdwords.*"text": "A bird lands with a message from Aldric: "' "$B" 30 "the bird arrives"
 await 'Your bird reached BobBot' "$A" 10 "AliceBot is told"
 never 'secondbird' "$B" "the refused bird was delivered"
 
