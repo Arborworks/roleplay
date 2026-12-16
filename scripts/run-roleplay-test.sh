@@ -8,10 +8,10 @@
 #   near), emotes, rolls dice, and tries a bird to a player who is not online. BobBot joins (his card is made).
 #   AliceBot looks BobBot up, then changes her name again inside the cooldown (refused). The server is KILLED
 #   (kill -9, its own PID): a crash.
-# Server run 2 (same data): the cards survived; the card form (a game dialog) is answered like the game would.
-# Not covered here (the scripted client has one command per session and no second player in range at once):
-#   local chat with the channel switched, inline *emotes*, hide/show, a bird in flight, right-click card view.
-#   Those need two real clients.
+# Server run 2 (same data): the cards survived; the card form (a game dialog) is answered like the game would and saved.
+#   Then both bots are online at once (scripts/rp_bot.py): local chat with an inline *emote*, out of range, yell, hide and
+#   show, back to server chat, a right-click on a player, a bird in flight, and a bird whose recipient leaves.
+# Not covered here: how any of it looks on a real client's screen.
 # Loopback only (127.0.0.1), offline mode; the server is stopped by its own PID every time.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
@@ -91,10 +91,92 @@ expect 'got reply: .*Name: Aldric' bot-AliceBot.log "the name survived the crash
 expect 'got reply: .*Race: Human' bot-AliceBot.log "the race survived the crash"
 # The card form is the game's own dialog; the vanilla-protocol bot reads it and answers like the game would (button 0 = Save).
 python3 -I "$ARBOR_REPO/scripts/join_bot.py" "$PORT" AliceBot 16 --dialog '--run=rp card edit' \
-  '--answer-dialog=0:race=Elf;religion=Northism' > bot-AliceBot.log 2>&1 || true
+  '--answer-dialog=0:name=Aldric;race=Elf;subculture=Wood;age=34;gender=male;religion=Northism' > bot-AliceBot.log 2>&1 || true
 cat bot-AliceBot.log
 expect 'bot: dialog title=Character card' bot-AliceBot.log "the card form is shown as a dialog"
 if [ "$(grep -c 'dialog: dropped an answer' console2.log)" != 0 ]; then echo "a dialog answer was dropped" >&2; exit 1; fi
+wait_for 'AliceBot saved the card form' 10
+bot AliceBot 9 "rp card"
+expect 'got reply: .*Race: Elf' bot-AliceBot.log "the form's race was saved"
+expect 'got reply: .*Age: 34' bot-AliceBot.log "the form's age was saved"
+
+echo "---- two players at once"
+A=two-AliceBot.log; B=two-BobBot.log
+say_console() { echo "$*" >&3; }
+cue() { echo "## $1: ${*:2}"; say_console "tellraw $1 \"arbor-cue ${*:2}\""; }
+await() { # regex file seconds what
+  for _ in $(seq 1 $(( $3 * ${ARBOR_WAIT_SCALE:-3} ))); do grep -qE -- "$1" "$2" && return 0; sleep 1; done
+  echo "missing: $4" >&2; tail -30 "$2" >&2; exit 1
+}
+never() { # regex file what (call it after a later message has arrived)
+  if grep -qE -- "$1" "$2"; then echo "must not happen: $3" >&2; grep -E -- "$1" "$2" >&2; exit 1; fi
+}
+TWO=$(bot_stay 200)
+ARBOR_REPO="$ARBOR_REPO" python3 -I "$HERE/scripts/rp_bot.py" "$PORT" AliceBot "$TWO" --events > "$A" 2>&1 & APID=$!
+await 'bot: spawned' "$A" 30 "AliceBot is in the world"
+ARBOR_REPO="$ARBOR_REPO" python3 -I "$HERE/scripts/rp_bot.py" "$PORT" BobBot "$TWO" --events > "$B" 2>&1 & BPID=$!
+trap 'kill "$APID" "$BPID" 2>/dev/null || true; arbor_cleanup' EXIT
+await 'bot: spawned' "$B" 30 "BobBot is in the world"
+say_console "tp AliceBot 0 -60 0"; say_console "tp BobBot 5 -60 0"
+await 'teleported to 5\.' "$B" 10 "BobBot stands 5 blocks away"
+
+cue AliceBot cmd rp local
+await 'now local roleplay chat' "$A" 10 "local channel on"
+cue AliceBot say 'Hail *waves slowly* friend'
+await 'Aldric: .*Hail friend' "$B" 10 "BobBot hears local chat with the emote taken out"
+await 'Aldric waves slowly' "$B" 10 "BobBot sees the inline emote"
+never 'player chat.*Hail' "$B" "the local line also went out as normal chat"
+
+say_console "tp BobBot 40 -60 0"
+await 'teleported to 40\.' "$B" 10 "BobBot stands 40 blocks away"
+cue AliceBot say 'farawaywords'
+await 'Aldric: .*farawaywords' "$A" 10 "AliceBot sees their own line"
+cue AliceBot cmd rp yell overhere
+await 'Aldric yells: .*overhere' "$B" 10 "a yell carries 40 blocks"
+never 'farawaywords' "$B" "local chat heard 40 blocks away"
+
+cue BobBot cmd rp hide
+await 'Roleplay chat is hidden' "$B" 10 "BobBot hides roleplay chat"
+cue AliceBot cmd rp yell hiddenwords
+await 'Aldric yells: .*hiddenwords' "$A" 10 "AliceBot yells to a hidden player"
+cue BobBot cmd rp show
+await 'Roleplay chat is shown again' "$B" 10 "BobBot shows roleplay chat"
+cue AliceBot cmd rp yell shownwords
+await 'Aldric yells: .*shownwords' "$B" 10 "BobBot hears again"
+never 'hiddenwords' "$B" "a hidden player got roleplay chat"
+
+cue AliceBot cmd rp global
+await 'server chat again' "$A" 10 "local channel off"
+cue AliceBot say 'plainwords'
+await 'player chat: .*plainwords' "$B" 10 "normal chat reaches everybody again"
+
+say_console "tp BobBot 3 -60 0"
+await 'teleported to 3\.' "$B" 10 "BobBot stands next to AliceBot"
+sleep 3
+cue BobBot click AliceBot
+await 'Character card of AliceBot' "$B" 10 "a right-click shows the card"
+await 'Race: Elf' "$B" 10 "the clicked card has AliceBot's race"
+never 'Edit' "$B" "the edit button on another player's card"
+
+say_console "tp BobBot 200 -60 0"
+await 'teleported to 200\.' "$B" 10 "BobBot stands 200 blocks away"
+cue AliceBot cmd rp bird BobBot birdwords
+await 'A bird takes your message to BobBot' "$A" 10 "the bird leaves"
+cue AliceBot cmd rp bird BobBot secondbird
+await 'still in the air' "$A" 10 "a second bird is refused"
+never 'birdwords' "$B" "the bird arrived at once"
+await 'A bird lands with a message from Aldric.*birdwords' "$B" 30 "the bird arrives"
+await 'Your bird reached BobBot' "$A" 10 "AliceBot is told"
+never 'secondbird' "$B" "the refused bird was delivered"
+
+cue AliceBot cmd rp bird BobBot lostbird
+for _ in $(seq 1 30); do [ "$(grep -c 'A bird takes your message' "$A")" -ge 2 ] && break; sleep 1; done
+cue BobBot leave
+await 'BobBot left the server. The message was not delivered' "$A" 20 "AliceBot is told the bird was lost"
+never 'lostbird' "$B" "a lost bird was delivered"
+cue AliceBot leave
+wait "$APID" "$BPID" 2>/dev/null || true
 stop_server
+if grep -E 'threw|Exception' console2.log; then echo "an error is in the server log" >&2; exit 1; fi
 grep -E 'roleplay|\[RP\]' console2.log | grep -v hooked | head -30
 trap - EXIT
