@@ -8,4 +8,5 @@ First version, a port of the Medieval Roleplay Engine plugin (written from its d
 - Local roleplay chat switched with `/rp local` and `/rp global`; whisper, yell, emote and local out-of-character messages; hide and show; inline `*emotes*`; roleplay chat is logged to the server console.
 - Dice `/rp roll` with bounds on count, size and modifier.
 - Messenger birds `/rp bird`, one in flight per sender, with a clear result when the recipient leaves or the server stops.
+- A bird takes at least 3 seconds; a character name cannot be another player's real name.
 - Left out: placeholders, faction integration, `/title`, `/rpconfig`, OOC hide, data import.

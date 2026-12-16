@@ -35,6 +35,7 @@ bot() { # name seconds "command": the bot joins, runs one command, leaves (outpu
   echo "## $1: /$3"; cat "bot-$1.log"; sleep 5
 }
 cd "$DIR"
+APID=""; BPID=""
 on_exit() { # a failed run: keep the logs in ARBOR_FAIL_DIR (if set), then stop the server and WAIT, so nothing writes while the folder is deleted
   local rc=$?
   trap - EXIT
@@ -44,6 +45,7 @@ on_exit() { # a failed run: keep the logs in ARBOR_FAIL_DIR (if set), then stop 
     if [ -n "${ARBOR_FAIL_DIR:-}" ]; then mkdir -p "$ARBOR_FAIL_DIR" && cp -- *.log "$ARBOR_FAIL_DIR/" || true; fi
   fi
   local server="$PID"
+  for p in "$APID" "$BPID"; do [ -z "$p" ] || kill "$p" 2>/dev/null || true; done
   arbor_cleanup
   [ -z "$server" ] || wait "$server" 2>/dev/null || true
   exit "$rc"
@@ -103,7 +105,7 @@ bot AliceBot 9 "rp card"
 expect 'chat component: .*"text": "Aldric"\}\], "text": "Name: "' bot-AliceBot.log "the name survived the crash"
 expect 'chat component: .*"text": "Human"\}\], "text": "Race: "' bot-AliceBot.log "the race survived the crash"
 # The card form is the game's own dialog; the vanilla-protocol bot reads it and answers like the game would (button 0 = Save).
-python3 -I "$ARBOR_REPO/scripts/join_bot.py" "$PORT" AliceBot 16 --dialog '--run=rp card edit' \
+python3 -I "$ARBOR_REPO/scripts/join_bot.py" "$PORT" AliceBot "$(bot_stay 16)" --dialog '--run=rp card edit' \
   '--answer-dialog=0:name=Aldric;race=Elf;subculture=Wood;age=34;gender=male;religion=Northism' > bot-AliceBot.log 2>&1 || true
 cat bot-AliceBot.log
 expect 'bot: dialog title=Character card' bot-AliceBot.log "the card form is shown as a dialog"
@@ -128,7 +130,6 @@ TWO=$(bot_stay 200)
 ARBOR_REPO="$ARBOR_REPO" python3 -I "$HERE/scripts/rp_bot.py" "$PORT" AliceBot "$TWO" --events > "$A" 2>&1 & APID=$!
 await 'bot: spawned' "$A" 30 "AliceBot is in the world"
 ARBOR_REPO="$ARBOR_REPO" python3 -I "$HERE/scripts/rp_bot.py" "$PORT" BobBot "$TWO" --events > "$B" 2>&1 & BPID=$!
-trap 'kill "$APID" "$BPID" 2>/dev/null || true; arbor_cleanup' EXIT
 await 'bot: spawned' "$B" 30 "BobBot is in the world"
 say_console "tp AliceBot 0 -60 0"; say_console "tp BobBot 5 -60 0"
 await 'teleported to 5\.' "$B" 10 "BobBot stands 5 blocks away"

@@ -36,6 +36,8 @@ import java.util.function.Consumer;
 public final class Roleplay implements ArborMod {
     static final int DICE_RADIUS = 25;
     static final long VIEW_COOLDOWN_MILLIS = 2000;
+    /** A bird never lands sooner than this, so birds to a player standing next to the sender cannot flood them. */
+    static final long MIN_FLIGHT_TICKS = 60;
 
     private ModContext context;
     private ModLogger log;
@@ -229,6 +231,10 @@ public final class Roleplay implements ArborMod {
             me.sendMessage("Fields: name, race, subculture, age, gender, religion.");
             return;
         }
+        if (f == Field.NAME && nameOfAnotherPlayer(me, value)) {
+            me.sendMessage("That name belongs to another player; pick a different character name.");
+            return;
+        }
         Map<Field, String> change = new EnumMap<>(Field.class);
         change.put(f, value);
         Outcome o = cards.set(me.uuid(), change, System.currentTimeMillis(), settings.nameCooldown());
@@ -236,6 +242,16 @@ public final class Roleplay implements ArborMod {
         if (o.ok()) {
             log.info(me.name() + " set card " + f.label + " (" + Clean.line(value, CardStore.MAX_FIELD) + ")");
         }
+    }
+
+    /** A character name that is the real name of another player would let somebody speak as them. */
+    private boolean nameOfAnotherPlayer(Player me, String value) {
+        String name = Clean.line(value, CardStore.MAX_FIELD);
+        if (name.isEmpty()) {
+            return false;
+        }
+        Optional<UUID> id = context.server().playerId(name);
+        return id.isPresent() && !id.get().equals(me.uuid());
     }
 
     private static String describe(Outcome o, Field f) {
@@ -284,6 +300,10 @@ public final class Roleplay implements ArborMod {
                 Map<Field, String> change = new EnumMap<>(Field.class);
                 for (Field f : Field.values()) {
                     change.put(f, f == Field.AGE ? Integer.toString((int) Math.round(a.number("age"))) : a.text(f.label));
+                }
+                if (nameOfAnotherPlayer(me, change.get(Field.NAME))) {
+                    editDialog(me, "That name belongs to another player; pick a different character name.");
+                    return;
                 }
                 Outcome o = cards.set(me.uuid(), change, System.currentTimeMillis(), settings.nameCooldown());
                 if (o.ok()) {
@@ -501,7 +521,7 @@ public final class Roleplay implements ArborMod {
             return;
         }
         double dist = Reach.distance(a.x(), a.y(), a.z(), b.x(), b.y(), b.z());
-        long ticks = Flights.delayTicks(dist, s.birdSpeed());
+        long ticks = Math.max(MIN_FLIGHT_TICKS, Flights.delayTicks(dist, s.birdSpeed()));
         Flight f = new Flight(me.uuid(), label(me), target.uuid(), target.name(), text);
         if (!flights.start(f)) {
             me.sendMessage("Your last bird is still in the air. Wait for it to land.");

@@ -18,7 +18,7 @@ Everything is under `/rp`. A command without arguments (`/rp`, `/rp help`) lists
 | Command | What it does |
 |---|---|
 | `/rp card` | Shows your character card (name, race, subculture, age, gender, religion). A card is made on first join. |
-| `/rp card set <field> <value>` | Sets one field. Names cannot be changed more often than `changeNameCooldown`; the age is a whole number from 0 to 10000. |
+| `/rp card set <field> <value>` | Sets one field. Names cannot be changed more often than `changeNameCooldown`, and cannot be the real name of another player who has joined this server; the age is a whole number from 0 to 10000. |
 | `/rp card edit` | Opens the card as a game dialog (form) with all six fields. |
 | `/rp who <player>` | Shows another player's card; the player may be offline if they have joined before. |
 | Right-click a player | Shows their card, at most once every 2 seconds per viewer (config `rightClickToViewCard`). |
@@ -29,7 +29,7 @@ Everything is under `/rp`. A command without arguments (`/rp`, `/rp help`) lists
 | `/rp me <action>` | One emote (radius 25). |
 | `/rp ooc <text>` | One local out-of-character message (radius 25, not hidden by `/rp hide`). |
 | `/rp roll [dice]` | Dice: `20`, `d20`, `2d6`, `1d20+5`, `3d8-2`; no argument rolls a d20. Up to 100 dice, d10000, modifier of at most 10000. Shown within 25 blocks. |
-| `/rp bird <player> <text>` | A messenger bird: one in flight per sender, both players online in the same dimension, takes distance / `birdSpeed` seconds. Players near the recipient are told a bird landed, not what it said. |
+| `/rp bird <player> <text>` | A messenger bird: one in flight per sender, both players online in the same dimension, takes distance / `birdSpeed` seconds, at least 3. A bird already in the air still lands when its sender leaves; it is lost when the recipient leaves or the server stops. Players near the recipient are told a bird landed, not what it said. |
 
 While in local chat, text between asterisks is sent as an emote: `*draws his sword* Stand back!` is delivered as `Name: "Stand back!"`
 (local radius) and then `Name draws his sword` (emote radius). Only the first pair counts; a later identical pair is removed too.
