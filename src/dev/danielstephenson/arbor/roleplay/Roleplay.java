@@ -364,7 +364,10 @@ public final class Roleplay implements ArborMod {
             return;
         }
         if (!allowed(p, "roleplay.chat")) {
+            // typed for the players nearby: passing it on would show it to the whole server
+            e.cancel();
             inLocal.remove(p.uuid());
+            p.sendMessage("You may no longer use roleplay chat (permission roleplay.chat), so that message was not sent. Your chat is server chat again.");
             return;
         }
         e.cancel();
@@ -375,6 +378,7 @@ public final class Roleplay implements ArborMod {
         Settings s = settings;
         String text = Clean.line(e.text(), s.maxLength());
         if (text.isEmpty()) {
+            p.sendMessage("That message has no readable text, so it was not sent.");
             return;
         }
         Emotes.Split split = Emotes.split(text);

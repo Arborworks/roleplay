@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The one-command check for roleplay: builds roleplay.jar against an arbor checkout (composite build),
-# builds arbor's agent, then proves the mod on a real 26.3 server on a fresh temporary world
+# runs the unit tests (scripts/unit-test.sh), builds arbor's agent, then proves the mod on a real 26.3 server on a fresh temporary world
 # (scripts/run-roleplay-test.sh), deleted afterwards.
 #
 #   JAVA_HOME=<jdk 25> [ARBOR_REPO=<arbor checkout, default ../arbor, else ../mc-arbor>] ./check.sh
@@ -8,7 +8,7 @@
 # Game files are never in this repo: MC_SERVER_JAR (default $ARBOR_DL/jar/server.jar,
 # ARBOR_DL default /root/scratch/arbor-dl). EULA: the server only starts if eula=true is in
 # $ARBOR_EULA_FILE (the maintainer's accepted file, default /root/scratch/arbor-server/eula.txt).
-# ARBOR_SKIP_SERVER=1 stops after the build.
+# ARBOR_SKIP_SERVER=1 stops after the build and the unit tests.
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${JAVA_HOME:?set JAVA_HOME to a JDK 25}"
@@ -24,6 +24,9 @@ step "build roleplay.jar (against $ARBOR_REPO) and the arbor agent"
 (cd "$ARBOR_REPO" && ./gradlew --console=plain -q jars)
 unzip -l build/libs/roleplay.jar | grep -q 'META-INF/services/dev.danielstephenson.arbor.api.ArborMod' \
   || { echo "roleplay.jar has no service file" >&2; exit 1; }
+
+step "unit tests"
+scripts/unit-test.sh
 
 if [ "${ARBOR_SKIP_SERVER:-}" = 1 ]; then
   step "real server skipped (ARBOR_SKIP_SERVER=1)"

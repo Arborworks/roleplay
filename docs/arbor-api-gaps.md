@@ -23,7 +23,8 @@ the server does not log it. The chain state was already updated, so the next mes
 - Ordering: listeners run in mod load order, and among mods that are ready the smallest id goes first (docs/mod-metadata.md), so `roleplay` runs after
   ids that sort before it and before ids that sort after it. There is no priority setting, so two chat-routing mods cannot be ordered other than by id.
 - Console log: because `onChat` does not fire for a cancelled message, Roleplay logs the lines it delivers itself (`[RP] ... (n heard)`). A hidden sender's
-  message is dropped with a notice to the sender and is not logged.
+  message is dropped with a notice to the sender and is not logged; so is a line with no readable text, and the line of a player who has lost
+  `roleplay.chat` while in local chat (they are then back in server chat).
 - What cannot be done: change the recipients of the original chat message (the hook is cancel or nothing), or reformat it. Roleplay therefore cancels
   and re-sends only for players who have switched to local chat; everyone else's chat is not touched.
 
