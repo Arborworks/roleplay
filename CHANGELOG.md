@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: when a player in local chat lost the `roleplay.chat` permission, their next line went to the whole server. It is now not sent, and the player is told that they are back in server chat.
+- Fixed: a local chat line with only invisible characters was dropped without a word; the sender is now told.
+- `check.sh` also runs the unit tests.
+
 ## 0.1.0
 
 First version, a port of the Medieval Roleplay Engine plugin (written from its documentation).

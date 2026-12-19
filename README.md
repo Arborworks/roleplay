@@ -53,10 +53,10 @@ Permission nodes (default: everyone; set them in `config/arbor-permissions.prope
 | `yellChatRadius` | 50 | Yells |
 | `emoteRadius` | 25 | Emotes, also inline `*emotes*` |
 | `localOOCChatRadius` | 25 | `/rp ooc` |
-| `changeNameCooldown` | 300 | Seconds between name changes |
+| `changeNameCooldown` | 300 | Seconds between name changes (0 to 86400) |
 | `rightClickToViewCard` | true | Right-click a player to see their card |
-| `chatFeaturesEnabled` | true | false: the chat commands refuse, and normal chat is no longer rerouted |
-| `birdSpeed` | 20 | Blocks per second; below 1 no bird can be sent |
+| `chatFeaturesEnabled` | true | false: the chat commands refuse, and normal chat is no longer rerouted; `/rp roll` and `/rp bird` keep working |
+| `birdSpeed` | 20 | Blocks per second (at most 10000); below 1 no bird can be sent |
 | `logChat` | true | Write delivered roleplay chat to the server log |
 | `maxMessageLength` | 256 | Longest chat, bird or emote text (1 to 1000); longer text is cut |
 | `localChatColor`, `whisperChatColor`, `yellChatColor`, `emoteColor`, `localOOCChatColor` | gray, blue, red, gray, gray | The 16 game colour names or `#rrggbb`; anything else means the default |
@@ -66,7 +66,8 @@ Permission nodes (default: everyone; set them in `config/arbor-permissions.prope
 Local chat cancels the player's message in Arbor's `onBeforeChat` and sends it by hand to the players in range (see `docs/arbor-api-gaps.md`
 for the details and the limits). In short: signed chat is no problem (the game checks the signature before the cancel, and the lines are
 system messages), but local lines are not signed or reportable as chat; a message another mod already cancelled is left alone; and a mod that
-runs after this one and does not check `isCancelled()` still sees the message.
+runs after this one and does not check `isCancelled()` still sees the message. A player who loses `roleplay.chat` while in local chat is put back in
+server chat; the line they were sending is not sent to anybody, and they are told so.
 
 ## What differs from the plugin
 
@@ -85,7 +86,7 @@ delete `roleplay.jar`; the world is untouched and `arbor-data/roleplay/` can be 
 
 ## Build and check
 
-`JAVA_HOME=<jdk 25> scripts/unit-test.sh` runs the plain tests; `JAVA_HOME=<jdk 25> ./check.sh` builds the jar and proves it on a real test server
+`JAVA_HOME=<jdk 25> scripts/unit-test.sh` runs the plain tests; `JAVA_HOME=<jdk 25> ./check.sh` builds the jar, runs those tests and proves the mod on a real test server
 (`scripts/run-roleplay-test.sh`, default port 25741).
 
 Licence: see `LICENSE`.
